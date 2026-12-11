@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>F5 Network Automation Console </title>
+<title>F5 Network Automation Console</title>
 <style>
   @import url('https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Rajdhani:wght@300;400;500;600;700&family=Orbitron:wght@400;700;900&display=swap');
 
@@ -739,8 +739,6 @@
   <div>
     <div class="logo">F5<span>.</span>AUTO</div>
     <div class="header-sub">Network Configuration Automation Console</div>
-	<div class="header-sub"> ## Designed Developed By Kailas Pathade M-+91 7777050805 kailasdreams@gmail.com ##</div>
-	
   </div>
   <div class="header-right">
     <div class="status-dot"></div>
@@ -865,6 +863,31 @@
         <div>
           <div>UCS Backup</div>
           <div style="font-size:11px;color:var(--text-dim)">Save Config</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="sidebar-section">
+      <div class="sidebar-section-label">SSL Certificate</div>
+      <div class="nav-item" onclick="showTab('ssl-csr')">
+        <div class="step-num">🔑</div>
+        <div>
+          <div>Key &amp; CSR Generation</div>
+          <div style="font-size:11px;color:var(--text-dim)">tmsh / OpenSSL</div>
+        </div>
+      </div>
+      <div class="nav-item" onclick="showTab('ssl-selfsigned')">
+        <div class="step-num">📜</div>
+        <div>
+          <div>Self-Signed &amp; Import</div>
+          <div style="font-size:11px;color:var(--text-dim)">Cert / Key / PFX</div>
+        </div>
+      </div>
+      <div class="nav-item" onclick="showTab('ssl-convert')">
+        <div class="step-num">🔄</div>
+        <div>
+          <div>Convert &amp; Verify</div>
+          <div style="font-size:11px;color:var(--text-dim)">PFX/PEM/DER, Match</div>
         </div>
       </div>
     </div>
@@ -1958,6 +1981,190 @@
       </div>
     </div>
 
+    <!-- ======= SSL: KEY & CSR ======= -->
+    <div id="tab-ssl-csr" class="tab-content">
+      <div class="session-badge">🔐 SSL CERTIFICATE SESSION</div>
+      <div class="page-title">STEP 1 — PRIVATE KEY &amp; CSR GENERATION</div>
+      <div class="page-desc">Generate a private key and Certificate Signing Request on the BIG-IP (tmsh) or with OpenSSL, then submit the CSR to your CA.</div>
+
+      <div class="card">
+        <div class="card-title"><span class="icon">🔑</span> KEY OPTIONS</div>
+        <div class="form-grid">
+          <div class="form-group"><label>Key / CSR Object Name</label><input type="text" id="csr-name" value="www.example.com_2026"></div>
+          <div class="form-group"><label>Partition</label><input type="text" id="csr-partition" value="Common"></div>
+          <div class="form-group">
+            <label>Key Type</label>
+            <select id="csr-keytype">
+              <option value="rsa-2048">RSA 2048</option>
+              <option value="rsa-3072">RSA 3072</option>
+              <option value="rsa-4096">RSA 4096</option>
+              <option value="ec-prime256v1">ECDSA P-256 (prime256v1)</option>
+              <option value="ec-secp384r1">ECDSA P-384 (secp384r1)</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Generate With</label>
+            <select id="csr-method">
+              <option value="tmsh">F5 tmsh (key stays on BIG-IP)</option>
+              <option value="openssl">OpenSSL (bash / Linux host)</option>
+              <option value="both">Show both</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Key Security (tmsh)</label>
+            <select id="csr-security">
+              <option value="normal">normal</option>
+              <option value="password">password (encrypted key)</option>
+              <option value="fips">fips (FIPS HSM only)</option>
+            </select>
+          </div>
+          <div class="form-group"><label>Key Passphrase (if encrypted)</label><input type="password" id="csr-pass" placeholder="Leave blank if none"></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title"><span class="icon">🏷️</span> CERTIFICATE SUBJECT</div>
+        <div class="form-grid">
+          <div class="form-group"><label>Common Name (CN)</label><input type="text" id="csr-cn" value="www.example.com"></div>
+          <div class="form-group"><label>Subject Alt Names (comma separated)</label><input type="text" id="csr-san" value="www.example.com, example.com"></div>
+          <div class="form-group"><label>Organization (O)</label><input type="text" id="csr-o" value="Example Pvt Ltd"></div>
+          <div class="form-group"><label>Org Unit (OU)</label><input type="text" id="csr-ou" value="IT Infrastructure"></div>
+          <div class="form-group"><label>City (L)</label><input type="text" id="csr-l" value="Pune"></div>
+          <div class="form-group"><label>State (ST)</label><input type="text" id="csr-st" value="Maharashtra"></div>
+          <div class="form-group"><label>Country (C, 2 letters)</label><input type="text" id="csr-c" value="IN" maxlength="2"></div>
+          <div class="form-group"><label>Email (optional)</label><input type="text" id="csr-email" placeholder="admin@example.com"></div>
+        </div>
+      </div>
+
+      <div class="alert alert-info">
+        <span class="alert-icon">ℹ️</span>
+        <div>Most public CAs ignore the CN and validate only the SAN list. Put every hostname, including the CN, in the SAN field.</div>
+      </div>
+
+      <div class="btn-row">
+        <button class="btn btn-primary" onclick="generateCsrCmds()">⚡ GENERATE KEY &amp; CSR COMMANDS</button>
+        <button class="btn btn-ghost" onclick="copyTerminal('csr-terminal')">📋 COPY</button>
+        <button class="btn btn-ghost" onclick="clearTerminal('csr-terminal')">CLEAR</button>
+      </div>
+      <div class="terminal">
+        <div class="terminal-header">
+          <div class="dot dot-r"></div><div class="dot dot-y"></div><div class="dot dot-g"></div>
+          <span class="terminal-title">OUTPUT — KEY &amp; CSR COMMANDS</span>
+        </div>
+        <div id="csr-terminal"><div class="terminal-line t-dim"># Key &amp; CSR commands appear here...</div></div>
+      </div>
+    </div>
+
+    <!-- ======= SSL: SELF-SIGNED & IMPORT ======= -->
+    <div id="tab-ssl-selfsigned" class="tab-content">
+      <div class="session-badge">🔐 SSL CERTIFICATE SESSION</div>
+      <div class="page-title">STEP 2 — SELF-SIGNED CERT &amp; CA-SIGNED IMPORT</div>
+      <div class="page-desc">Create a self-signed certificate for lab/internal use, or install the CA-signed certificate, chain and PFX bundle on the BIG-IP.</div>
+
+      <div class="card">
+        <div class="card-title"><span class="icon">📜</span> SELF-SIGNED CERTIFICATE</div>
+        <div class="form-grid">
+          <div class="form-group"><label>Object Name</label><input type="text" id="ss-name" value="lab.example.com_selfsigned"></div>
+          <div class="form-group"><label>Validity (days)</label><input type="number" id="ss-days" value="365"></div>
+          <div class="form-group">
+            <label>Key Type</label>
+            <select id="ss-keytype">
+              <option value="rsa-2048">RSA 2048</option>
+              <option value="rsa-4096">RSA 4096</option>
+              <option value="ec-prime256v1">ECDSA P-256</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title"><span class="icon">🏷️</span> CERTIFICATE SUBJECT</div>
+        <div class="form-grid">
+          <div class="form-group"><label>Common Name (CN)</label><input type="text" id="ss-cn" value="www.example.com"></div>
+          <div class="form-group"><label>Subject Alt Names (comma separated)</label><input type="text" id="ss-san" value="www.example.com, example.com"></div>
+          <div class="form-group"><label>Organization (O)</label><input type="text" id="ss-o" value="Example Pvt Ltd"></div>
+          <div class="form-group"><label>Org Unit (OU)</label><input type="text" id="ss-ou" value="IT Infrastructure"></div>
+          <div class="form-group"><label>City (L)</label><input type="text" id="ss-l" value="Pune"></div>
+          <div class="form-group"><label>State (ST)</label><input type="text" id="ss-st" value="Maharashtra"></div>
+          <div class="form-group"><label>Country (C, 2 letters)</label><input type="text" id="ss-c" value="IN" maxlength="2"></div>
+          <div class="form-group"><label>Email (optional)</label><input type="text" id="ss-email" placeholder="admin@example.com"></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title"><span class="icon">📥</span> IMPORT CA-SIGNED CERTIFICATE</div>
+        <div class="form-grid">
+          <div class="form-group"><label>Cert Object Name (match key name)</label><input type="text" id="imp-name" value="www.example.com_2026"></div>
+          <div class="form-group"><label>Signed Cert File</label><input type="text" id="imp-cert" value="/var/tmp/www.example.com.crt"></div>
+          <div class="form-group"><label>Private Key File (if generated off-box)</label><input type="text" id="imp-key" placeholder="/var/tmp/www.example.com.key"></div>
+          <div class="form-group"><label>Intermediate / Chain File</label><input type="text" id="imp-chain" value="/var/tmp/intermediate_ca.crt"></div>
+          <div class="form-group"><label>Chain Object Name</label><input type="text" id="imp-chain-name" value="intermediate_ca_2026"></div>
+          <div class="form-group"><label>PFX / PKCS#12 File (optional)</label><input type="text" id="imp-pfx" placeholder="/var/tmp/www.example.com.pfx"></div>
+          <div class="form-group"><label>PFX Password</label><input type="password" id="imp-pfx-pass" placeholder="PFX password"></div>
+          <div class="form-group"><label>Client SSL Profile to Update (optional)</label><input type="text" id="imp-profile" placeholder="ssl_client_web"></div>
+        </div>
+      </div>
+
+      <div class="btn-row">
+        <button class="btn btn-primary" onclick="generateSelfSignedCmds()">📜 GENERATE SELF-SIGNED COMMANDS</button>
+        <button class="btn btn-warn" onclick="generateImportCmds()">📥 GENERATE IMPORT COMMANDS</button>
+        <button class="btn btn-ghost" onclick="copyTerminal('ss-terminal')">📋 COPY</button>
+        <button class="btn btn-ghost" onclick="clearTerminal('ss-terminal')">CLEAR</button>
+      </div>
+      <div class="terminal">
+        <div class="terminal-header">
+          <div class="dot dot-r"></div><div class="dot dot-y"></div><div class="dot dot-g"></div>
+          <span class="terminal-title">OUTPUT — SELF-SIGNED / IMPORT COMMANDS</span>
+        </div>
+        <div id="ss-terminal"><div class="terminal-line t-dim"># Self-signed / import commands appear here...</div></div>
+      </div>
+    </div>
+
+    <!-- ======= SSL: CONVERT & VERIFY ======= -->
+    <div id="tab-ssl-convert" class="tab-content">
+      <div class="session-badge">🔐 SSL CERTIFICATE SESSION</div>
+      <div class="page-title">STEP 3 — CONVERT, VERIFY &amp; EXPIRY CHECKS</div>
+      <div class="page-desc">OpenSSL format conversions, cert/key/CSR match checks, chain validation, live VIP checks and expiry reports.</div>
+
+      <div class="card">
+        <div class="card-title"><span class="icon">📁</span> FILES</div>
+        <div class="form-grid">
+          <div class="form-group"><label>Base File Name</label><input type="text" id="cv-base" value="www.example.com"></div>
+          <div class="form-group"><label>Working Directory</label><input type="text" id="cv-dir" value="/var/tmp"></div>
+          <div class="form-group"><label>CA Chain File</label><input type="text" id="cv-chain" value="intermediate_ca.crt"></div>
+          <div class="form-group"><label>VIP / Host:Port to Test</label><input type="text" id="cv-host" value="203.0.113.100:443"></div>
+          <div class="form-group"><label>SNI Hostname</label><input type="text" id="cv-sni" value="www.example.com"></div>
+          <div class="form-group"><label>Expiry Warning (days)</label><input type="number" id="cv-days" value="30"></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title"><span class="icon">🔄</span> COMMAND SETS</div>
+        <div style="display:flex;flex-direction:column;gap:8px;">
+          <button class="btn btn-ghost" style="justify-content:flex-start;" onclick="generateConvertCmds('pfx2pem')">📦 PFX / PKCS#12 → PEM (key, cert, chain)</button>
+          <button class="btn btn-ghost" style="justify-content:flex-start;" onclick="generateConvertCmds('pem2pfx')">📦 PEM → PFX / PKCS#12</button>
+          <button class="btn btn-ghost" style="justify-content:flex-start;" onclick="generateConvertCmds('der')">🔁 DER ⇄ PEM / P7B → PEM</button>
+          <button class="btn btn-ghost" style="justify-content:flex-start;" onclick="generateConvertCmds('match')">🧩 Verify Cert / Key / CSR Match</button>
+          <button class="btn btn-ghost" style="justify-content:flex-start;" onclick="generateConvertCmds('inspect')">🔍 Inspect Cert &amp; CSR + Validate Chain</button>
+          <button class="btn btn-ghost" style="justify-content:flex-start;" onclick="generateConvertCmds('live')">📡 Test Live VIP (s_client)</button>
+          <button class="btn btn-ghost" style="justify-content:flex-start;" onclick="generateConvertCmds('expiry')">⏰ Certificate Expiry Report on BIG-IP</button>
+          <button class="btn btn-ghost" style="justify-content:flex-start;" onclick="generateConvertCmds('decrypt')">🔓 Remove / Add Passphrase on Key</button>
+        </div>
+      </div>
+
+      <div class="btn-row">
+        <button class="btn btn-ghost" onclick="copyTerminal('cv-terminal')">📋 COPY</button>
+        <button class="btn btn-ghost" onclick="clearTerminal('cv-terminal')">CLEAR</button>
+      </div>
+      <div class="terminal">
+        <div class="terminal-header">
+          <div class="dot dot-r"></div><div class="dot dot-y"></div><div class="dot dot-g"></div>
+          <span class="terminal-title">OUTPUT — OPENSSL / TMSH COMMANDS</span>
+        </div>
+        <div id="cv-terminal"><div class="terminal-line t-dim"># Pick a command set above...</div></div>
+      </div>
+    </div>
+
   </div><!-- /main -->
 </div>
 
@@ -2627,6 +2834,295 @@
       `<span class="t-prompt">tmsh#</span> <span class="t-cmd">list sys config partitions</span>`,
     ];
     appendCmd('backup-terminal', lines);
+  }
+
+  // ======= SSL CERTIFICATE GENERATION =======
+  function esc(v) {
+    return String(v ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+  }
+  const P = (p, c) => `<span class="t-prompt">${p}</span> <span class="t-cmd">${c}</span>`;
+  const I = t => `<span class="t-info"># ${t}</span>`;
+  const D = t => `<span class="t-dim">${t}</span>`;
+  const W = t => `<span class="t-warn">${t}</span>`;
+  const OK = t => `<span class="t-ok">✓ ${t}</span>`;
+  const hdr = t => [D('# ============================================'), D('# ' + t), D('# Generated: ' + new Date().toLocaleString()), D('# ============================================'), ''];
+
+  function sslSubject(pre) {
+    const g = k => tv(pre + '-' + k).trim();
+    const sans = g('san').split(',').map(x => x.trim()).filter(Boolean);
+    const cn = g('cn');
+    if (cn && !sans.includes(cn)) sans.unshift(cn);
+    return { cn, sans, o: g('o'), ou: g('ou'), l: g('l'), st: g('st'), c: g('c').toUpperCase(), email: g('email') };
+  }
+  function sanString(sans) {
+    return sans.map(x => (/^\d{1,3}(\.\d{1,3}){3}$/.test(x) || x.includes(':') ? 'IP:' : 'DNS:') + x).join(', ');
+  }
+  function keyArgsTmsh(kt) {
+    const [t, v] = kt.split('-');
+    return t === 'rsa' ? `key-type rsa-private key-size ${v}` : `key-type ec-private curve-name ${v}`;
+  }
+  function keyCmdOpenssl(kt, keyFile, pass) {
+    const [t, v] = kt.split('-');
+    const enc = pass ? ' -aes256 -pass pass:' + esc(pass) : '';
+    return t === 'rsa'
+      ? `openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:${v}${enc} -out ${keyFile}`
+      : `openssl genpkey -algorithm EC -pkeyopt ec_paramgen_curve:${v}${enc} -out ${keyFile}`;
+  }
+  function tmshSubjectArgs(s) {
+    const q = v => `"${esc(v)}"`;
+    const a = [`common-name ${esc(s.cn)}`];
+    if (s.c) a.push(`country ${esc(s.c)}`);
+    if (s.st) a.push(`state ${q(s.st)}`);
+    if (s.l) a.push(`city ${q(s.l)}`);
+    if (s.o) a.push(`organization ${q(s.o)}`);
+    if (s.ou) a.push(`ou ${q(s.ou)}`);
+    if (s.email) a.push(`email-address ${esc(s.email)}`);
+    if (s.sans.length) a.push(`subject-alternative-name "${esc(sanString(s.sans))}"`);
+    return a.join(' ');
+  }
+  function opensslCnf(s, path) {
+    const L = [`cat > ${path} &lt;&lt;'EOF'`, '[ req ]', 'default_md         = sha256', 'prompt             = no',
+      'distinguished_name = dn', 'req_extensions     = req_ext', '', '[ dn ]'];
+    if (s.c) L.push('C  = ' + esc(s.c));
+    if (s.st) L.push('ST = ' + esc(s.st));
+    if (s.l) L.push('L  = ' + esc(s.l));
+    if (s.o) L.push('O  = ' + esc(s.o));
+    if (s.ou) L.push('OU = ' + esc(s.ou));
+    L.push('CN = ' + esc(s.cn));
+    if (s.email) L.push('emailAddress = ' + esc(s.email));
+    L.push('', '[ req_ext ]', 'basicConstraints = CA:FALSE', 'keyUsage         = critical, digitalSignature, keyEncipherment',
+      'extendedKeyUsage = serverAuth, clientAuth', 'subjectAltName   = @alt_names', '', '[ alt_names ]');
+    let d = 0, i = 0;
+    s.sans.forEach(x => {
+      if (/^\d{1,3}(\.\d{1,3}){3}$/.test(x) || x.includes(':')) L.push(`IP.${++i}  = ${esc(x)}`);
+      else L.push(`DNS.${++d} = ${esc(x)}`);
+    });
+    L.push('EOF');
+    return L;
+  }
+
+  function generateCsrCmds() {
+    const name = esc(tv('csr-name').trim()), part = esc(tv('csr-partition').trim() || 'Common');
+    const kt = tv('csr-keytype'), method = tv('csr-method'), sec = tv('csr-security'), pass = tv('csr-pass');
+    const s = sslSubject('csr');
+    const lines = hdr('SSL PRIVATE KEY & CSR GENERATION');
+    if (!s.cn) { appendCmd('csr-terminal', [`<span class="t-err"># Common Name is required</span>`]); return; }
+
+    if (method === 'tmsh' || method === 'both') {
+      const secArg = sec === 'normal' ? '' : ` security-type ${sec}${sec === 'password' && pass ? ' passphrase ' + esc(pass) : ''}`;
+      lines.push(D('# ---------- METHOD A: F5 tmsh (private key never leaves the BIG-IP) ----------'), '');
+      lines.push(I('Step 1: Generate private key + CSR in one command'));
+      lines.push(P('tmsh#', `create sys crypto key /${part}/${name} ${keyArgsTmsh(kt)}${secArg} gen-csr ${tmshSubjectArgs(s)}`));
+      lines.push(OK(`Key /${part}/${name}.key and CSR /${part}/${name} created`), '');
+      lines.push(I('Step 2: Display the CSR (copy everything from BEGIN to END and send it to your CA)'));
+      lines.push(P('tmsh#', `list sys crypto csr /${part}/${name}`));
+      lines.push(D('# GUI: System ›› Certificate Management ›› Traffic Certificate Management ›› SSL Certificate List'), '');
+      lines.push(I('Step 3: (Optional) Export the CSR file from bash'));
+      lines.push(P('bash#', `tmsh list sys file ssl-csr /${part}/${name}.csr all-properties | grep cache-path`));
+      lines.push(P('bash#', `cp &lt;cache-path from above&gt; /var/tmp/${name}.csr`), '');
+      lines.push(I('Step 4: Verify key and CSR exist'));
+      lines.push(P('tmsh#', `list sys crypto key /${part}/${name}`));
+      lines.push(P('tmsh#', `list sys file ssl-csr /${part}/${name}.csr`), '');
+      lines.push(I('Step 5: After the CA returns the signed cert → install it with the SAME name (see Self-Signed &amp; Import)'));
+      lines.push(P('tmsh#', `install sys crypto cert /${part}/${name} from-local-file /var/tmp/${name}.crt`));
+      lines.push(P('tmsh#', 'save sys config'), '');
+    }
+
+    if (method === 'openssl' || method === 'both') {
+      const key = `${name}.key`, csr = `${name}.csr`, cnf = `${name}_csr.cnf`;
+      lines.push(D('# ---------- METHOD B: OpenSSL (Linux host or BIG-IP bash) ----------'), '');
+      lines.push(I('Step 1: Create the OpenSSL request config with SANs'));
+      opensslCnf(s, cnf).forEach(l => lines.push(l.startsWith('cat ') ? P('bash#', l) : `<span class="t-cmd">${l}</span>`));
+      lines.push('');
+      lines.push(I(`Step 2: Generate private key (${esc(kt)})`));
+      lines.push(P('bash#', keyCmdOpenssl(kt, key, pass)));
+      lines.push(P('bash#', `chmod 600 ${key}`), '');
+      lines.push(I('Step 3: Generate the CSR'));
+      lines.push(P('bash#', `openssl req -new -key ${key}${pass ? ' -passin pass:' + esc(pass) : ''} -config ${cnf} -out ${csr}`), '');
+      lines.push(I('Step 4: Verify CSR subject and SANs before sending to the CA'));
+      lines.push(P('bash#', `openssl req -in ${csr} -noout -verify -subject`));
+      lines.push(P('bash#', `openssl req -in ${csr} -noout -text | grep -A1 "Subject Alternative Name"`));
+      lines.push(P('bash#', `cat ${csr}`), '');
+      lines.push(I('Quick one-liner alternative (OpenSSL 1.1.1+ only)'));
+      const subj = ['C', 'ST', 'L', 'O', 'OU', 'CN'].map(k => {
+        const v = {C: s.c, ST: s.st, L: s.l, O: s.o, OU: s.ou, CN: s.cn}[k];
+        return v ? `/${k}=${esc(v)}` : '';
+      }).join('');
+      lines.push(P('bash#', `openssl req -new -newkey ${kt.startsWith('rsa') ? 'rsa:' + kt.split('-')[1] : 'ec -pkeyopt ec_paramgen_curve:' + kt.split('-')[1]} -nodes -sha256 -keyout ${key} -out ${csr} -subj "${subj}" -addext "subjectAltName=${esc(sanString(s.sans))}"`));
+      lines.push('');
+      lines.push(W('# ⚠ Keep the .key file secure. Never send it to the CA — only the .csr.'));
+    }
+    appendCmd('csr-terminal', lines);
+  }
+
+  function generateSelfSignedCmds() {
+    const name = esc(tv('ss-name').trim()), days = parseInt(tv('ss-days')) || 365, kt = tv('ss-keytype');
+    const s = sslSubject('ss');
+    if (!s.cn) { appendCmd('ss-terminal', [`<span class="t-err"># Common Name is required</span>`]); return; }
+    const lines = hdr('SELF-SIGNED CERTIFICATE');
+    lines.push(D('# ---------- On BIG-IP (tmsh) ----------'), '');
+    lines.push(I('Step 1: Generate key + self-signed certificate'));
+    lines.push(P('tmsh#', `create sys crypto key /Common/${name} ${keyArgsTmsh(kt)} gen-certificate lifetime ${days} ${tmshSubjectArgs(s)}`));
+    lines.push(OK(`Key and self-signed cert /Common/${name} created (valid ${days} days)`), '');
+    lines.push(I('Step 2: Verify'));
+    lines.push(P('tmsh#', `list sys crypto cert /Common/${name}`));
+    lines.push(P('tmsh#', `list sys file ssl-cert /Common/${name}.crt expiration-string subject`), '');
+    lines.push(I('Step 3: Use it in a Client SSL profile'));
+    lines.push(P('tmsh#', `create ltm profile client-ssl clientssl_${name} defaults-from clientssl cert-key-chain replace-all-with { ${name} { cert ${name}.crt key ${name}.key } }`));
+    lines.push(P('tmsh#', 'save sys config'), '');
+    lines.push(D('# ---------- With OpenSSL (Linux host) ----------'), '');
+    const cnf = `${name}.cnf`;
+    opensslCnf(s, cnf).forEach(l => lines.push(l.startsWith('cat ') ? P('bash#', l) : `<span class="t-cmd">${l}</span>`));
+    lines.push(P('bash#', keyCmdOpenssl(kt, `${name}.key`, '')));
+    lines.push(P('bash#', `openssl req -new -x509 -key ${name}.key -days ${days} -config ${cnf} -extensions req_ext -out ${name}.crt`));
+    lines.push(P('bash#', `openssl x509 -in ${name}.crt -noout -subject -dates`), '');
+    lines.push(W('# ⚠ Self-signed certs are for lab / internal use. Browsers will show a trust warning.'));
+    appendCmd('ss-terminal', lines);
+  }
+
+  function generateImportCmds() {
+    const name = esc(tv('imp-name').trim()), cert = esc(tv('imp-cert').trim()), key = esc(tv('imp-key').trim());
+    const chain = esc(tv('imp-chain').trim()), chainName = esc(tv('imp-chain-name').trim());
+    const pfx = esc(tv('imp-pfx').trim()), pfxPass = esc(tv('imp-pfx-pass')), prof = esc(tv('imp-profile').trim());
+    const lines = hdr('IMPORT CA-SIGNED CERTIFICATE');
+    lines.push(I('Step 0: Copy files to the BIG-IP'));
+    lines.push(P('local$', `scp ${cert || 'server.crt'}${key ? ' ' + key : ''}${chain ? ' ' + chain : ''}${pfx ? ' ' + pfx : ''} admin@&lt;bigip-mgmt-ip&gt;:/var/tmp/`), '');
+    if (pfx) {
+      lines.push(I('Option A: Import PFX / PKCS#12 bundle (cert + key together)'));
+      lines.push(P('tmsh#', `install sys crypto pkcs12 ${name} from-local-file ${pfx}${pfxPass ? ' passphrase ' + pfxPass : ''}`));
+      lines.push(OK(`${name}.crt and ${name}.key installed from PFX`), '');
+    } else {
+      if (key) {
+        lines.push(I('Step 1: Install private key (generated off-box)'));
+        lines.push(P('tmsh#', `install sys crypto key ${name} from-local-file ${key}`), '');
+      } else {
+        lines.push(D('# Key was generated on BIG-IP with the CSR — install only the cert with the SAME name.'), '');
+      }
+      lines.push(I(`Step ${key ? 2 : 1}: Install signed certificate`));
+      lines.push(P('tmsh#', `install sys crypto cert ${name} from-local-file ${cert}`), '');
+    }
+    if (chain) {
+      lines.push(I('Install intermediate / CA chain'));
+      lines.push(P('tmsh#', `install sys crypto cert ${chainName} from-local-file ${chain}`), '');
+    }
+    lines.push(I('Verify cert / key pair and expiry'));
+    lines.push(P('tmsh#', `list sys file ssl-cert ${name}.crt expiration-string subject issuer`));
+    lines.push(P('tmsh#', `list sys file ssl-key ${name}.key`), '');
+    if (prof) {
+      lines.push(I(`Attach to Client SSL profile ${prof}`));
+      lines.push(P('tmsh#', `modify ltm profile client-ssl ${prof} cert-key-chain replace-all-with { ${name} { cert ${name}.crt key ${name}.key${chain ? ` chain ${chainName}.crt` : ''} } }`));
+      lines.push(P('tmsh#', `list ltm profile client-ssl ${prof} cert-key-chain`), '');
+    }
+    lines.push(I('Save and sync'));
+    lines.push(P('tmsh#', 'save sys config'));
+    lines.push(P('tmsh#', 'run cm config-sync to-group &lt;device-group-name&gt;'), '');
+    lines.push(I('Cleanup temp files'));
+    lines.push(P('bash#', `rm -f ${[cert, key, chain, pfx].filter(Boolean).join(' ')}`));
+    appendCmd('ss-terminal', lines);
+  }
+
+  function generateConvertCmds(type) {
+    const b = esc(tv('cv-base').trim() || 'server'), dir = esc(tv('cv-dir').trim() || '.');
+    const chain = esc(tv('cv-chain').trim()), host = esc(tv('cv-host').trim()), sni = esc(tv('cv-sni').trim());
+    const days = parseInt(tv('cv-days')) || 30, secs = days * 86400;
+    let lines = [];
+    const cd = P('bash#', `cd ${dir}`);
+    switch (type) {
+      case 'pfx2pem':
+        lines = [...hdr('PFX / PKCS#12 → PEM'), cd,
+          I('Extract private key (unencrypted)'), P('bash#', `openssl pkcs12 -in ${b}.pfx -nocerts -nodes -out ${b}.key`),
+          I('Extract server certificate only'), P('bash#', `openssl pkcs12 -in ${b}.pfx -clcerts -nokeys -out ${b}.crt`),
+          I('Extract CA / intermediate chain'), P('bash#', `openssl pkcs12 -in ${b}.pfx -cacerts -nokeys -chain -out ${b}_chain.crt`),
+          I('Strip "Bag Attributes" headers (optional, clean PEM)'),
+          P('bash#', `openssl x509 -in ${b}.crt -out ${b}.crt`),
+          P('bash#', `openssl pkey -in ${b}.key -out ${b}.key`), '',
+          D('# OpenSSL 3.x and legacy PFX (RC2/3DES) → add -legacy if you see "unsupported algorithm"'),
+          P('bash#', `openssl pkcs12 -legacy -in ${b}.pfx -nocerts -nodes -out ${b}.key`)];
+        break;
+      case 'pem2pfx':
+        lines = [...hdr('PEM → PFX / PKCS#12'), cd,
+          I('Bundle key + cert + chain into PFX (prompts for export password)'),
+          P('bash#', `openssl pkcs12 -export -out ${b}.pfx -inkey ${b}.key -in ${b}.crt${chain ? ' -certfile ' + chain : ''} -name "${b}"`), '',
+          I('For older Windows / Java that cannot read AES-encrypted PFX (OpenSSL 3.x)'),
+          P('bash#', `openssl pkcs12 -export -legacy -out ${b}_legacy.pfx -inkey ${b}.key -in ${b}.crt${chain ? ' -certfile ' + chain : ''}`), '',
+          I('Verify PFX contents'), P('bash#', `openssl pkcs12 -info -in ${b}.pfx -noout`)];
+        break;
+      case 'der':
+        lines = [...hdr('DER / P7B CONVERSIONS'), cd,
+          I('DER (.cer/.der) → PEM'), P('bash#', `openssl x509 -inform der -in ${b}.cer -out ${b}.crt`),
+          I('PEM → DER'), P('bash#', `openssl x509 -outform der -in ${b}.crt -out ${b}.der`),
+          I('P7B / PKCS#7 → PEM (cert + chain)'), P('bash#', `openssl pkcs7 -print_certs -in ${b}.p7b -out ${b}_fullchain.crt`),
+          I('DER P7B → PEM'), P('bash#', `openssl pkcs7 -inform der -print_certs -in ${b}.p7b -out ${b}_fullchain.crt`),
+          I('Build full chain PEM (server + intermediate)'), P('bash#', `cat ${b}.crt ${chain || 'intermediate_ca.crt'} &gt; ${b}_fullchain.pem`)];
+        break;
+      case 'match':
+        lines = [...hdr('VERIFY CERT / KEY / CSR MATCH'), cd,
+          I('Public-key hash must be IDENTICAL for all three (works for RSA and ECDSA)'),
+          P('bash#', `openssl x509 -in ${b}.crt -noout -pubkey | openssl sha256`),
+          P('bash#', `openssl pkey  -in ${b}.key -pubout       | openssl sha256`),
+          P('bash#', `openssl req  -in ${b}.csr -noout -pubkey | openssl sha256`), '',
+          I('RSA-only modulus check (classic method)'),
+          P('bash#', `openssl x509 -noout -modulus -in ${b}.crt | openssl md5`),
+          P('bash#', `openssl rsa  -noout -modulus -in ${b}.key | openssl md5`), '',
+          I('On BIG-IP: files are stored under the filestore'),
+          P('bash#', `find /config/filestore/files_d/Common_d/ -name "*${b}*"`)];
+        break;
+      case 'inspect':
+        lines = [...hdr('INSPECT CERTIFICATE / CSR & VALIDATE CHAIN'), cd,
+          I('Subject, issuer, validity, serial'), P('bash#', `openssl x509 -in ${b}.crt -noout -subject -issuer -dates -serial`),
+          I('SAN list'), P('bash#', `openssl x509 -in ${b}.crt -noout -text | grep -A1 "Subject Alternative Name"`),
+          I('Full details'), P('bash#', `openssl x509 -in ${b}.crt -noout -text`),
+          I('SHA-256 fingerprint'), P('bash#', `openssl x509 -in ${b}.crt -noout -fingerprint -sha256`),
+          I('CSR details'), P('bash#', `openssl req -in ${b}.csr -noout -text -verify`),
+          I('Validate chain (expect: OK)'), P('bash#', `openssl verify -CAfile ${chain || 'ca_chain.crt'} ${b}.crt`),
+          I('Expires within ${days} days? (exit 1 = yes)'.replace('${days}', days)), P('bash#', `openssl x509 -in ${b}.crt -noout -checkend ${secs}`)];
+        break;
+      case 'live':
+        lines = [...hdr('TEST LIVE VIP / SERVER'),
+          I('Show presented certificate chain'), P('bash#', `openssl s_client -connect ${host} -servername ${sni} -showcerts &lt;/dev/null`),
+          I('Presented cert subject / issuer / dates'), P('bash#', `echo | openssl s_client -connect ${host} -servername ${sni} 2&gt;/dev/null | openssl x509 -noout -subject -issuer -dates`),
+          I('Test specific TLS versions'),
+          P('bash#', `openssl s_client -connect ${host} -servername ${sni} -tls1_2 &lt;/dev/null`),
+          P('bash#', `openssl s_client -connect ${host} -servername ${sni} -tls1_3 &lt;/dev/null`),
+          I('Check verify result (expect: Verify return code: 0 (ok))'),
+          P('bash#', `echo | openssl s_client -connect ${host} -servername ${sni} 2&gt;&amp;1 | grep "Verify return code"`),
+          I('curl test'), P('bash#', `curl -vkI https://${sni}/ --resolve ${sni}:${host.split(':')[1] || 443}:${host.split(':')[0]}`)];
+        break;
+      case 'expiry':
+        lines = [...hdr('CERTIFICATE EXPIRY REPORT ON BIG-IP'),
+          I('Built-in expiry check (expired / expiring certs)'), P('tmsh#', 'run sys crypto check-cert'),
+          I('All certs with expiry date'), P('tmsh#', 'list sys file ssl-cert expiration-string'),
+          I('Compact report from bash'),
+          P('bash#', `tmsh -q list sys file ssl-cert recursive one-line | awk '{for(i=1;i&lt;=NF;i++){if($i=="ssl-cert")n=$(i+1);if($i=="expiration-string"){e=$(i+1)" "$(i+2)" "$(i+3)" "$(i+4)" "$(i+5)}};print n" | "e}' | tr -d '"'`),
+          I(`Which Client SSL profiles use a given cert`),
+          P('tmsh#', `list ltm profile client-ssl one-line | grep ${b}`),
+          I(`Expiry warnings in log (BIG-IP logs these daily)`),
+          P('bash#', `grep -i "certificate" /var/log/ltm | grep -i expir`)];
+        break;
+      case 'decrypt':
+        lines = [...hdr('KEY PASSPHRASE'), cd,
+          I('Remove passphrase from key'), P('bash#', `openssl pkey -in ${b}_enc.key -out ${b}.key`),
+          I('Add AES-256 passphrase to key'), P('bash#', `openssl pkey -in ${b}.key -aes256 -out ${b}_enc.key`),
+          I('Install encrypted key on BIG-IP'), P('tmsh#', `install sys crypto key ${b} from-local-file ${dir}/${b}_enc.key passphrase &lt;passphrase&gt;`),
+          W('# ⚠ Delete unencrypted key copies after use: shred -u ' + b + '.key')];
+        break;
+    }
+    appendCmd('cv-terminal', lines);
+  }
+
+  function copyTerminal(id) {
+    const el = document.getElementById(id);
+    const text = Array.from(el.querySelectorAll('.terminal-line')).map(l => l.textContent).join('\n');
+    const done = () => {
+      const btn = event && event.target;
+      if (btn) { const o = btn.textContent; btn.textContent = '✓ COPIED'; setTimeout(() => btn.textContent = o, 1200); }
+    };
+    if (navigator.clipboard) navigator.clipboard.writeText(text).then(done).catch(() => fallbackCopy(text, done));
+    else fallbackCopy(text, done);
+  }
+  function fallbackCopy(text, cb) {
+    const ta = document.createElement('textarea'); ta.value = text; document.body.appendChild(ta);
+    ta.select(); try { document.execCommand('copy'); cb(); } catch (e) {} ta.remove();
   }
 
   // Initialize iRule display on load
