@@ -891,6 +891,31 @@
         </div>
       </div>
     </div>
+
+    <div class="sidebar-section">
+      <div class="sidebar-section-label">Advanced Modules</div>
+      <div class="nav-item" onclick="showTab('gtm-wideip')">
+        <div class="step-num">🌍</div>
+        <div>
+          <div>GTM / DNS Wide IP</div>
+          <div style="font-size:11px;color:var(--text-dim)">DC, Server, Pool, WIP</div>
+        </div>
+      </div>
+      <div class="nav-item" onclick="showTab('asm-policy')">
+        <div class="step-num">🛡️</div>
+        <div>
+          <div>ASM / WAF Policy</div>
+          <div style="font-size:11px;color:var(--text-dim)">Create, Attach, Enforce</div>
+        </div>
+      </div>
+      <div class="nav-item" onclick="showTab('as3-decl')">
+        <div class="step-num">🧾</div>
+        <div>
+          <div>AS3 Declaration</div>
+          <div style="font-size:11px;color:var(--text-dim)">JSON + REST POST</div>
+        </div>
+      </div>
+    </div>
   </div>
 
   <!-- MAIN CONTENT -->
@@ -2165,6 +2190,166 @@
       </div>
     </div>
 
+    <!-- ======= ADV: GTM WIDE IP ======= -->
+    <div id="tab-gtm-wideip" class="tab-content">
+      <div class="session-badge">🌍 GTM / BIG-IP DNS SESSION</div>
+      <div class="page-title">GTM — DATA CENTER, SERVER, POOL &amp; WIDE IP</div>
+      <div class="page-desc">Build a GSLB wide IP across a primary and DR data center: data centers → GTM servers + virtual servers → GTM pool → wide IP → listener.</div>
+
+      <div class="card">
+        <div class="card-title"><span class="icon">🏢</span> PRIMARY DATA CENTER</div>
+        <div class="form-grid">
+          <div class="form-group"><label>Data Center Name</label><input type="text" id="gtm-dc1" value="DC_SIFY"></div>
+          <div class="form-group"><label>GTM Server Name (LTM device)</label><input type="text" id="gtm-srv1" value="bigip01_dc"></div>
+          <div class="form-group"><label>LTM Self-IP (iQuery address)</label><input type="text" id="gtm-srv1-ip" value="10.10.10.11"></div>
+          <div class="form-group"><label>LTM Virtual Server Name</label><input type="text" id="gtm-vs1" value="/Common/vs_web_443"></div>
+          <div class="form-group"><label>Virtual Server Destination (IP:port)</label><input type="text" id="gtm-vs1-dest" value="203.0.113.100:443"></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title"><span class="icon">🏗️</span> DR / SECONDARY DATA CENTER (OPTIONAL)</div>
+        <div class="form-grid">
+          <div class="form-group"><label>Data Center Name</label><input type="text" id="gtm-dc2" value="DR_BCP"></div>
+          <div class="form-group"><label>GTM Server Name (LTM device)</label><input type="text" id="gtm-srv2" value="bigip01_dr"></div>
+          <div class="form-group"><label>LTM Self-IP (iQuery address)</label><input type="text" id="gtm-srv2-ip" value="10.20.20.11"></div>
+          <div class="form-group"><label>LTM Virtual Server Name</label><input type="text" id="gtm-vs2" value="/Common/vs_web_443"></div>
+          <div class="form-group"><label>Virtual Server Destination (IP:port)</label><input type="text" id="gtm-vs2-dest" value="198.51.100.100:443"></div>
+        </div>
+        <div class="page-desc" style="margin-top:8px;">Leave the DR server name blank to build a single-DC wide IP.</div>
+      </div>
+
+      <div class="card">
+        <div class="card-title"><span class="icon">🌐</span> POOL &amp; WIDE IP</div>
+        <div class="form-grid">
+          <div class="form-group"><label>Wide IP (FQDN)</label><input type="text" id="gtm-wip" value="www.example.com"></div>
+          <div class="form-group"><label>Record Type</label><select id="gtm-type"><option value="a">A (IPv4)</option><option value="aaaa">AAAA (IPv6)</option></select></div>
+          <div class="form-group"><label>GTM Pool Name</label><input type="text" id="gtm-pool" value="gpool_www"></div>
+          <div class="form-group"><label>Pool LB Mode (preferred)</label><select id="gtm-lb"><option value="global-availability">Global Availability (Active/DR)</option><option value="round-robin">Round Robin (Active/Active)</option><option value="ratio">Ratio</option><option value="topology">Topology</option><option value="least-connections">Least Connections</option></select></div>
+          <div class="form-group"><label>Server Monitor</label><select id="gtm-mon"><option value="bigip">bigip (LTM status via iQuery)</option><option value="https">https</option><option value="http">http</option><option value="tcp">tcp</option><option value="gateway_icmp">gateway_icmp</option></select></div>
+          <div class="form-group"><label>DNS TTL (seconds)</label><input type="number" id="gtm-ttl" value="30"></div>
+          <div class="form-group"><label>Listener IP (DNS)</label><input type="text" id="gtm-listener" value="10.10.10.53"></div>
+        </div>
+        <div class="toggle-group" style="margin-top:10px;">
+          <label class="toggle"><input type="checkbox" id="gtm-persist"><div class="toggle-track"></div><div class="toggle-thumb"></div></label>
+          <span class="toggle-label">Enable wide IP persistence (same client → same DC)</span>
+        </div>
+        <div class="toggle-group" style="margin-top:10px;">
+          <label class="toggle"><input type="checkbox" id="gtm-trust" checked><div class="toggle-track"></div><div class="toggle-thumb"></div></label>
+          <span class="toggle-label">Include iQuery trust setup (bigip_add / bigip_gtm_add)</span>
+        </div>
+      </div>
+
+      <div class="alert alert-warn">
+        <span class="alert-icon">⚠️</span>
+        <div>Review every generated command, test on a lab / non-production BIG-IP first, take a UCS backup, and run changes only in an approved change window. Syntax can vary between TMOS versions.</div>
+      </div>
+
+      <div class="btn-row">
+        <button class="btn btn-primary" onclick="generateGtmCmds()">⚡ GENERATE GTM COMMANDS</button>
+        <button class="btn btn-ghost" onclick="copyTerminal('gtm-terminal')">📋 COPY</button>
+        <button class="btn btn-ghost" onclick="clearTerminal('gtm-terminal')">CLEAR</button>
+      </div>
+      <div class="terminal">
+        <div class="terminal-header">
+          <div class="dot dot-r"></div><div class="dot dot-y"></div><div class="dot dot-g"></div>
+          <span class="terminal-title">TMSH OUTPUT — GTM COMMANDS</span>
+        </div>
+        <div id="gtm-terminal"><div class="terminal-line t-dim"># GTM commands appear here...</div></div>
+      </div>
+    </div>
+
+    <!-- ======= ADV: ASM POLICY ======= -->
+    <div id="tab-asm-policy" class="tab-content">
+      <div class="session-badge">🛡️ ASM / ADVANCED WAF SESSION</div>
+      <div class="page-title">ASM — WAF POLICY CREATE, ATTACH &amp; ENFORCE</div>
+      <div class="page-desc">Provision ASM, create a security policy from a template, attach it to a virtual server, and move from transparent to blocking.</div>
+
+      <div class="card">
+        <div class="card-title"><span class="icon">🛡️</span> POLICY SETTINGS</div>
+        <div class="form-grid">
+          <div class="form-group"><label>Policy Name</label><input type="text" id="asm-name" value="waf_www_example"></div>
+          <div class="form-group"><label>Policy Template</label><select id="asm-template"><option value="POLICY_TEMPLATE_RAPID_DEPLOYMENT">Rapid Deployment</option><option value="POLICY_TEMPLATE_FUNDAMENTAL">Fundamental</option><option value="POLICY_TEMPLATE_COMPREHENSIVE">Comprehensive</option><option value="POLICY_TEMPLATE_OWASP_TOP10">OWASP Top 10</option></select></div>
+          <div class="form-group"><label>Enforcement Mode</label><select id="asm-mode"><option value="transparent">Transparent (log only — start here)</option><option value="blocking">Blocking</option></select></div>
+          <div class="form-group"><label>Learning Mode</label><select id="asm-learn"><option value="automatic">Automatic</option><option value="manual">Manual</option><option value="disabled">Disabled</option></select></div>
+          <div class="form-group"><label>Virtual Server to Protect</label><input type="text" id="asm-vs" value="vs_web_443"></div>
+          <div class="form-group"><label>Security Log Profile</label><input type="text" id="asm-log" value="Log illegal requests"></div>
+          <div class="form-group"><label>BIG-IP Mgmt IP (for REST)</label><input type="text" id="asm-mgmt" value="192.0.2.10"></div>
+          <div class="form-group"><label>Admin User (for REST)</label><input type="text" id="asm-user" value="admin"></div>
+        </div>
+      </div>
+
+      <div class="alert alert-warn">
+        <span class="alert-icon">⚠️</span>
+        <div>Review every generated command, test on a lab / non-production BIG-IP first, take a UCS backup, and run changes only in an approved change window. Syntax can vary between TMOS versions.</div>
+      </div>
+
+      <div class="btn-row">
+        <button class="btn btn-primary" onclick="generateAsmCmds('create')">🛡️ CREATE &amp; ATTACH POLICY</button>
+        <button class="btn btn-warn" onclick="generateAsmCmds('enforce')">🚫 MOVE TO BLOCKING</button>
+        <button class="btn btn-ghost" onclick="generateAsmCmds('ops')">🔍 EXPORT / IMPORT / VERIFY</button>
+        <button class="btn btn-ghost" onclick="copyTerminal('asm-terminal')">📋 COPY</button>
+        <button class="btn btn-ghost" onclick="clearTerminal('asm-terminal')">CLEAR</button>
+      </div>
+      <div class="terminal">
+        <div class="terminal-header">
+          <div class="dot dot-r"></div><div class="dot dot-y"></div><div class="dot dot-g"></div>
+          <span class="terminal-title">TMSH / REST OUTPUT — ASM COMMANDS</span>
+        </div>
+        <div id="asm-terminal"><div class="terminal-line t-dim"># ASM commands appear here...</div></div>
+      </div>
+    </div>
+
+    <!-- ======= ADV: AS3 ======= -->
+    <div id="tab-as3-decl" class="tab-content">
+      <div class="session-badge">🧾 AS3 DECLARATIVE SESSION</div>
+      <div class="page-title">AS3 — DECLARATION BUILDER</div>
+      <div class="page-desc">Generate an AS3 JSON declaration for a complete app (VIP, pool, monitor, SSL, persistence, SNAT) and the REST calls to deploy, check and remove it.</div>
+
+      <div class="card">
+        <div class="card-title"><span class="icon">🧾</span> APPLICATION</div>
+        <div class="form-grid">
+          <div class="form-group"><label>Tenant (partition)</label><input type="text" id="as3-tenant" value="Tenant_Web"></div>
+          <div class="form-group"><label>Application Name</label><input type="text" id="as3-app" value="www_example"></div>
+          <div class="form-group"><label>Service Type</label><select id="as3-type"><option value="Service_HTTPS">HTTPS (SSL offload)</option><option value="Service_HTTP">HTTP</option><option value="Service_TCP">TCP (L4)</option></select></div>
+          <div class="form-group"><label>Virtual Address</label><input type="text" id="as3-vip" value="203.0.113.100"></div>
+          <div class="form-group"><label>Virtual Port</label><input type="number" id="as3-port" value="443"></div>
+          <div class="form-group"><label>Pool Members (IP:port, comma separated)</label><input type="text" id="as3-members" value="192.168.10.21:80, 192.168.10.22:80"></div>
+          <div class="form-group"><label>Monitor</label><select id="as3-mon"><option value="http">http</option><option value="https">https</option><option value="tcp">tcp</option><option value="icmp">icmp</option></select></div>
+          <div class="form-group"><label>LB Method</label><select id="as3-lb"><option value="round-robin">round-robin</option><option value="least-connections-member">least-connections-member</option><option value="ratio-member">ratio-member</option><option value="fastest-node">fastest-node</option></select></div>
+          <div class="form-group"><label>Persistence</label><select id="as3-persist"><option value="none">None</option><option value="cookie">Cookie</option><option value="source-address">Source Address</option></select></div>
+          <div class="form-group"><label>SNAT</label><select id="as3-snat"><option value="auto">auto (Automap)</option><option value="none">none</option></select></div>
+          <div class="form-group"><label>Existing Cert on BIG-IP (HTTPS)</label><input type="text" id="as3-cert" value="/Common/www.example.com_2026.crt"></div>
+          <div class="form-group"><label>Existing Key on BIG-IP (HTTPS)</label><input type="text" id="as3-key" value="/Common/www.example.com_2026.key"></div>
+          <div class="form-group"><label>BIG-IP Mgmt IP</label><input type="text" id="as3-mgmt" value="192.0.2.10"></div>
+          <div class="form-group"><label>Admin User</label><input type="text" id="as3-user" value="admin"></div>
+        </div>
+        <div class="toggle-group" style="margin-top:10px;">
+          <label class="toggle"><input type="checkbox" id="as3-redirect" checked><div class="toggle-track"></div><div class="toggle-thumb"></div></label>
+          <span class="toggle-label">Create HTTP → HTTPS redirect on port 80 (HTTPS only)</span>
+        </div>
+      </div>
+
+      <div class="alert alert-warn">
+        <span class="alert-icon">⚠️</span>
+        <div>AS3 owns the whole tenant: a POST replaces everything in that tenant with what the declaration contains. Use a dedicated tenant, never <code>Common</code>, and don't hand-edit AS3-managed objects in tmsh or the GUI. Test on a lab BIG-IP first.</div>
+      </div>
+
+      <div class="btn-row">
+        <button class="btn btn-primary" onclick="generateAs3()">⚡ GENERATE AS3 DECLARATION</button>
+        <button class="btn btn-ghost" onclick="downloadAs3()">💾 DOWNLOAD .JSON</button>
+        <button class="btn btn-ghost" onclick="copyTerminal('as3-terminal')">📋 COPY ALL</button>
+        <button class="btn btn-ghost" onclick="clearTerminal('as3-terminal')">CLEAR</button>
+      </div>
+      <div class="terminal">
+        <div class="terminal-header">
+          <div class="dot dot-r"></div><div class="dot dot-y"></div><div class="dot dot-g"></div>
+          <span class="terminal-title">OUTPUT — AS3 JSON + REST CALLS</span>
+        </div>
+        <div id="as3-terminal"><div class="terminal-line t-dim"># AS3 declaration appears here...</div></div>
+      </div>
+    </div>
+
   </div><!-- /main -->
 </div>
 
@@ -3123,6 +3308,229 @@
   function fallbackCopy(text, cb) {
     const ta = document.createElement('textarea'); ta.value = text; document.body.appendChild(ta);
     ta.select(); try { document.execCommand('copy'); cb(); } catch (e) {} ta.remove();
+  }
+
+  // ======= GTM WIDE IP =======
+  function generateGtmCmds() {
+    const g = id => esc(tv(id).trim());
+    const dc1 = g('gtm-dc1'), s1 = g('gtm-srv1'), ip1 = g('gtm-srv1-ip'), vs1 = g('gtm-vs1'), d1 = g('gtm-vs1-dest');
+    const dc2 = g('gtm-dc2'), s2 = g('gtm-srv2'), ip2 = g('gtm-srv2-ip'), vs2 = g('gtm-vs2'), d2 = g('gtm-vs2-dest');
+    const wip = g('gtm-wip'), type = tv('gtm-type'), pool = g('gtm-pool'), lb = tv('gtm-lb'), mon = tv('gtm-mon');
+    const ttl = parseInt(tv('gtm-ttl')) || 30, lis = g('gtm-listener');
+    const dr = !!s2;
+    const vsShort = v => v.split('/').pop();
+    const L = hdr('GTM / BIG-IP DNS — WIDE IP BUILD');
+
+    if (tc('gtm-trust')) {
+      L.push(I('Step 0: Establish iQuery trust (run in bash on the GTM / BIG-IP DNS)'));
+      L.push(P('bash#', `bigip_add ${ip1}`));
+      if (dr) L.push(P('bash#', `bigip_add ${ip2}`));
+      L.push(D('# If adding to an existing GTM sync group, run on the new GTM: gtm_add &lt;existing-gtm-ip&gt;'));
+      L.push(P('bash#', 'iqdump ' + ip1 + '   # Ctrl+C to stop — XML output = iQuery is healthy'), '');
+    }
+
+    L.push(I('Step 1: Create data centers'));
+    L.push(P('tmsh#', `create gtm datacenter ${dc1}`));
+    if (dr) L.push(P('tmsh#', `create gtm datacenter ${dc2}`));
+    L.push('');
+
+    L.push(I('Step 2: Create GTM servers (LTM devices) with their virtual servers'));
+    L.push(P('tmsh#', `create gtm server ${s1} datacenter ${dc1} product bigip addresses add { ${ip1} { device-name ${s1} } } monitor ${mon} virtual-servers add { ${vs1} { destination ${d1} } }`));
+    if (dr) L.push(P('tmsh#', `create gtm server ${s2} datacenter ${dc2} product bigip addresses add { ${ip2} { device-name ${s2} } } monitor ${mon} virtual-servers add { ${vs2} { destination ${d2} } }`));
+    L.push(D('# Tip: with product bigip you can use virtual-server-discovery enabled instead of listing virtual servers'), '');
+
+    L.push(I(`Step 3: Create GTM pool (type ${type.toUpperCase()})`));
+    const members = [`${s1}:${vs1} { member-order 0 }`];
+    if (dr) members.push(`${s2}:${vs2} { member-order 1 }`);
+    L.push(P('tmsh#', `create gtm pool ${type} ${pool} load-balancing-mode ${lb} alternate-mode round-robin fallback-mode return-to-dns ttl ${ttl} members add { ${members.join(' ')} }`));
+    if (lb === 'global-availability') L.push(D(`# Global Availability: traffic goes to ${s1} (order 0); ${dr ? s2 + ' (order 1) takes over only if it fails' : 'add a DR member for failover'}`));
+    L.push('');
+
+    L.push(I('Step 4: Create wide IP'));
+    L.push(P('tmsh#', `create gtm wideip ${type} ${wip} pool-lb-mode round-robin pools add { ${pool} { order 0 } }${tc('gtm-persist') ? ' persistence enabled ttl 3600' : ''}`));
+    L.push(OK(`Wide IP ${wip} → ${pool}`), '');
+
+    L.push(I('Step 5: DNS listener (skip if one already exists)'));
+    L.push(P('tmsh#', `create gtm listener gtm_listener_udp53 address ${lis} port 53 ip-protocol udp profiles add { dns }`));
+    L.push(P('tmsh#', `create gtm listener gtm_listener_tcp53 address ${lis} port 53 ip-protocol tcp profiles add { dns }`), '');
+
+    L.push(I('Step 6: Verify'));
+    L.push(P('tmsh#', `show gtm server ${s1}${dr ? ' ' + s2 : ''}`));
+    L.push(P('tmsh#', `show gtm pool ${type} ${pool} members`));
+    L.push(P('tmsh#', `show gtm wideip ${type} ${wip}`));
+    L.push(P('bash#', `dig @${lis} ${wip} ${type.toUpperCase()} +short`));
+    L.push(P('bash#', `tail -f /var/log/gtm`), '');
+
+    L.push(I('Step 7: Save (config syncs to other GTMs in the sync group)'));
+    L.push(P('tmsh#', 'save sys config gtm-only'));
+    L.push(P('tmsh#', 'save sys config'), '');
+    L.push(W(`# ⚠ Delegate / CNAME ${wip} to the GTM listener only after dig returns the expected answers.`));
+    appendCmd('gtm-terminal', L);
+  }
+
+  // ======= ASM / WAF POLICY =======
+  function generateAsmCmds(mode) {
+    const g = id => esc(tv(id).trim());
+    const name = g('asm-name'), tpl = tv('asm-template'), enf = tv('asm-mode'), learn = tv('asm-learn');
+    const vs = g('asm-vs'), log = g('asm-log'), mgmt = g('asm-mgmt'), user = g('asm-user');
+    const base = `https://${mgmt}/mgmt/tm/asm`;
+    const idCmd = `PID=$(curl -sku ${user} "${base}/policies?\\$filter=name+eq+${name}&amp;\\$select=id" | python -c 'import sys,json;print(json.load(sys.stdin)["items"][0]["id"])')`;
+    const apply = `curl -sku ${user} -X POST -H "Content-Type: application/json" ${base}/tasks/apply-policy -d "{\\"policyReference\\":{\\"link\\":\\"https://localhost/mgmt/tm/asm/policies/$PID\\"}}"`;
+    let L;
+
+    if (mode === 'create') {
+      L = hdr('ASM / WAF — CREATE & ATTACH POLICY');
+      L.push(I('Step 0: Make sure ASM is provisioned (provisioning change may restart services — maintenance window!)'));
+      L.push(P('tmsh#', 'list sys provision asm'));
+      L.push(W('tmsh# modify sys provision asm level nominal     # only if not provisioned'), '');
+      L.push(I('Step 1: Create the security policy from a template'));
+      L.push(P('tmsh#', `create asm policy /Common/${name} policy-template ${tpl} active encoding utf-8`));
+      L.push(P('tmsh#', `list asm policy /Common/${name}`), '');
+      L.push(I(`Step 2: Set enforcement mode = ${enf} and learning mode = ${learn} (REST)`));
+      L.push(P('bash#', idCmd));
+      L.push(P('bash#', `curl -sku ${user} -X PATCH -H "Content-Type: application/json" ${base}/policies/$PID -d '{"enforcementMode":"${enf}"}'`));
+      L.push(P('bash#', `curl -sku ${user} -X PATCH -H "Content-Type: application/json" ${base}/policies/$PID/policy-builder -d '{"learningMode":"${learn}"}'`), '');
+      L.push(I('Step 3: Apply the policy'));
+      L.push(P('bash#', apply));
+      L.push(P('bash#', `curl -sku ${user} ${base}/tasks/apply-policy | python -m json.tool | grep -i status`), '');
+      L.push(I('Step 4: Create an LTM policy that enables ASM'));
+      L.push(P('tmsh#', `create ltm policy /Common/Drafts/asm_${name} controls add { asm } requires add { http } strategy first-match rules add { default { actions add { 0 { asm enable policy /Common/${name} } } ordinal 1 } }`));
+      L.push(P('tmsh#', `publish ltm policy /Common/Drafts/asm_${name}`), '');
+      L.push(I(`Step 5: Attach to virtual server ${vs} (needs an HTTP profile)`));
+      L.push(P('tmsh#', `modify ltm virtual ${vs} profiles add { websecurity } policies add { asm_${name} } security-log-profiles add { "${log}" }`));
+      L.push(P('tmsh#', `list ltm virtual ${vs} profiles policies security-log-profiles`), '');
+      L.push(P('tmsh#', 'save sys config'));
+      L.push(OK(`Policy ${name} attached to ${vs} in ${enf} mode`), '');
+      L.push(D('# Next: let it learn for days/weeks, review Security ›› Event Logs ›› Application, accept suggestions, then MOVE TO BLOCKING.'));
+    } else if (mode === 'enforce') {
+      L = hdr('ASM / WAF — MOVE TO BLOCKING');
+      L.push(W('# ⚠ Only after reviewing learning suggestions and false positives. Blocking can break the application.'), '');
+      L.push(I('Step 1: Backup policy first'));
+      L.push(P('tmsh#', `save asm policy /Common/${name} xml-file /var/tmp/${name}_before_blocking.xml`), '');
+      L.push(I('Step 2: Switch enforcement mode to blocking'));
+      L.push(P('bash#', idCmd));
+      L.push(P('bash#', `curl -sku ${user} -X PATCH -H "Content-Type: application/json" ${base}/policies/$PID -d '{"enforcementMode":"blocking"}'`), '');
+      L.push(I('Step 3: Apply'));
+      L.push(P('bash#', apply), '');
+      L.push(I('Step 4: Watch for blocked requests'));
+      L.push(P('bash#', `tail -f /var/log/asm`));
+      L.push(D('# GUI: Security ›› Event Logs ›› Application ›› Requests — filter on "Blocked"'), '');
+      L.push(I('Rollback (back to transparent)'));
+      L.push(P('bash#', `curl -sku ${user} -X PATCH -H "Content-Type: application/json" ${base}/policies/$PID -d '{"enforcementMode":"transparent"}'`));
+      L.push(P('bash#', apply));
+    } else {
+      L = hdr('ASM / WAF — EXPORT, IMPORT & VERIFY');
+      L.push(I('Export policy (XML) — for backup or moving to another BIG-IP'));
+      L.push(P('tmsh#', `save asm policy /Common/${name} xml-file /var/tmp/${name}.xml`));
+      L.push(P('tmsh#', `save asm policy /Common/${name} bin-file /var/tmp/${name}.plc`), '');
+      L.push(I('Import policy on target BIG-IP'));
+      L.push(P('local$', `scp /var/tmp/${name}.xml admin@&lt;target-bigip&gt;:/var/tmp/`));
+      L.push(P('tmsh#', `load asm policy /Common/${name} file /var/tmp/${name}.xml overwrite`), '');
+      L.push(I('Verify'));
+      L.push(P('tmsh#', 'list asm policy'));
+      L.push(P('tmsh#', `list asm policy /Common/${name} all-properties`));
+      L.push(P('tmsh#', `list ltm virtual ${vs} policies`));
+      L.push(P('bash#', `curl -sku ${user} "${base}/policies?\\$select=name,enforcementMode,active" | python -m json.tool`));
+      L.push(P('bash#', 'tail -f /var/log/asm'));
+      L.push(P('tmsh#', 'show asm policy'));
+    }
+    appendCmd('asm-terminal', L);
+  }
+
+  // ======= AS3 DECLARATION =======
+  let lastAs3 = null;
+  function buildAs3() {
+    const g = id => tv(id).trim();
+    const tenant = g('as3-tenant') || 'Tenant_App', app = g('as3-app') || 'app';
+    const type = g('as3-type'), port = parseInt(g('as3-port')) || 443, vip = g('as3-vip');
+    const persist = g('as3-persist'), snat = g('as3-snat');
+    const members = g('as3-members').split(',').map(x => x.trim()).filter(Boolean);
+    const byPort = {};
+    members.forEach(m => { const [ip, pt] = m.split(':'); const k = pt || '80'; (byPort[k] = byPort[k] || []).push(ip); });
+
+    const svc = {
+      class: type,
+      virtualAddresses: [vip],
+      virtualPort: port,
+      pool: `${app}_pool`,
+      snat: snat,
+      persistenceMethods: persist === 'none' ? [] : [persist]
+    };
+    if (type === 'Service_HTTPS') {
+      svc.serverTLS = `${app}_tls`;
+      svc.redirect80 = tc('as3-redirect');
+    }
+    if (type === 'Service_HTTP' || type === 'Service_HTTPS') svc.profileHTTP = 'basic';
+
+    const application = {
+      class: 'Application',
+      [`${app}_vs`]: svc,
+      [`${app}_pool`]: {
+        class: 'Pool',
+        loadBalancingMode: g('as3-lb'),
+        monitors: [g('as3-mon')],
+        members: Object.entries(byPort).map(([pt, ips]) => ({ servicePort: parseInt(pt), serverAddresses: ips, shareNodes: true }))
+      }
+    };
+    if (type === 'Service_HTTPS') {
+      application[`${app}_tls`] = { class: 'TLS_Server', certificates: [{ certificate: `${app}_cert` }] };
+      application[`${app}_cert`] = { class: 'Certificate', certificate: { bigip: g('as3-cert') }, privateKey: { bigip: g('as3-key') } };
+    }
+    return {
+      $schema: 'https://raw.githubusercontent.com/F5Networks/f5-appsvcs-extension/main/schema/latest/as3-schema.json',
+      class: 'AS3',
+      action: 'deploy',
+      persist: true,
+      declaration: {
+        class: 'ADC',
+        schemaVersion: '3.50.0',
+        id: `${tenant}_${app}`,
+        label: `${app} generated by F5.AUTO`,
+        remark: `Generated ${new Date().toISOString()}`,
+        [tenant]: { class: 'Tenant', [app]: application }
+      }
+    };
+  }
+
+  function generateAs3() {
+    const tenant = tv('as3-tenant').trim();
+    if (/^common$/i.test(tenant)) {
+      appendCmd('as3-terminal', [`<span class="t-err"># Do not use Common as an AS3 tenant — pick a dedicated tenant name.</span>`]);
+      return;
+    }
+    lastAs3 = buildAs3();
+    const json = JSON.stringify(lastAs3, null, 2);
+    const mgmt = esc(tv('as3-mgmt').trim()), user = esc(tv('as3-user').trim()), t = esc(tenant);
+    const api = `https://${mgmt}/mgmt/shared/appsvcs`;
+    const fn = `${esc(tenant)}_${esc(tv('as3-app').trim())}.json`;
+    const L = hdr('AS3 DECLARATION');
+    L.push(I(`Save as ${fn}`));
+    json.split('\n').forEach(l => L.push(`<span class="t-cmd" style="white-space:pre">${esc(l)}</span>`));
+    L.push('');
+    L.push(I('Step 1: Check AS3 is installed (expect version info)'));
+    L.push(P('bash#', `curl -sku ${user} ${api}/info`), '');
+    L.push(I('Step 2: Dry run / validate (AS3 3.30+)'));
+    L.push(P('bash#', `curl -sku ${user} -X POST -H "Content-Type: application/json" "${api}/declare?controls.dryRun=true" -d @${fn}`), '');
+    L.push(I('Step 3: Deploy'));
+    L.push(P('bash#', `curl -sku ${user} -X POST -H "Content-Type: application/json" ${api}/declare -d @${fn} | python -m json.tool`));
+    L.push(D('# Expect "code": 200 and "message": "success" per tenant'), '');
+    L.push(I('Step 4: Verify'));
+    L.push(P('bash#', `curl -sku ${user} ${api}/declare/${t} | python -m json.tool`));
+    L.push(P('tmsh#', `cd /${t}; list ltm virtual recursive; show ltm pool recursive members`), '');
+    L.push(I('Remove the whole tenant (rollback)'));
+    L.push(W(`bash# curl -sku ${user} -X DELETE ${api}/declare/${t}`));
+    appendCmd('as3-terminal', L);
+  }
+
+  function downloadAs3() {
+    if (!lastAs3) generateAs3();
+    if (!lastAs3) return;
+    const blob = new Blob([JSON.stringify(lastAs3, null, 2)], { type: 'application/json' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = `${tv('as3-tenant').trim()}_${tv('as3-app').trim()}.json`;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
   }
 
   // Initialize iRule display on load
