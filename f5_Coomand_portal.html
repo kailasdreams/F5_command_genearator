@@ -1421,6 +1421,81 @@
         </table>
       </div>
 
+      <div class="card">
+        <div class="card-title"><span class="icon">➕</span> ADD POOL MEMBER</div>
+        <div class="form-grid">
+          <div class="form-group">
+            <label>Node Name</label>
+            <input type="text" id="pa-name" value="server-03" placeholder="server-03">
+          </div>
+          <div class="form-group">
+            <label>IP Address</label>
+            <input type="text" id="pa-ip" value="192.168.10.103" placeholder="192.168.10.103">
+          </div>
+          <div class="form-group">
+            <label>Port</label>
+            <input type="number" id="pa-port" value="80">
+          </div>
+          <div class="form-group">
+            <label>Ratio</label>
+            <input type="number" id="pa-ratio" value="1" min="1">
+          </div>
+          <div class="form-group">
+            <label>Priority Group</label>
+            <input type="number" id="pa-priority" value="0" min="0">
+          </div>
+        </div>
+        <div class="btn-row">
+          <button class="btn btn-success" onclick="generatePoolMemberAddCmds()">➕ ADD MEMBER</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title"><span class="icon">🛠️</span> MODIFY / DELETE POOL MEMBER</div>
+        <div class="form-grid">
+          <div class="form-group">
+            <label>Pool Member</label>
+            <select id="pm-member" onchange="loadPoolMemberFields()"></select>
+          </div>
+          <div class="form-group">
+            <label>Ratio</label>
+            <input type="number" id="pm-ratio" value="1" min="1">
+          </div>
+          <div class="form-group">
+            <label>Priority Group</label>
+            <input type="number" id="pm-priority" value="0" min="0">
+          </div>
+          <div class="form-group">
+            <label>Connection Limit (0=unlimited)</label>
+            <input type="number" id="pm-connlimit" value="0" min="0">
+          </div>
+          <div class="form-group">
+            <label>Member State</label>
+            <select id="pm-state">
+              <option value="">No change</option>
+              <option value="enabled">Enabled (session user-enabled)</option>
+              <option value="disabled">Disabled (session user-disabled, existing conns continue)</option>
+              <option value="forced-offline">Forced Offline (state user-down)</option>
+            </select>
+          </div>
+        </div>
+        <div class="btn-row">
+          <button class="btn btn-warn" onclick="generatePoolMemberModifyCmds()">✏️ MODIFY MEMBER</button>
+          <button class="btn btn-danger" onclick="generatePoolMemberDeleteCmds()">🗑️ DELETE MEMBER</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title"><span class="icon">🗑️</span> DELETE POOL</div>
+        <div class="alert alert-warn">
+          <span class="alert-icon">⚠️</span>
+          <div>Deleting a pool fails if it is still referenced by a virtual server (default pool) or an iRule. Remove those references first. Pool name is taken from <strong>Pool Name</strong> above.</div>
+        </div>
+        <div class="btn-row">
+          <button class="btn btn-danger" onclick="generatePoolDeleteCmds()">🗑️ DELETE POOL</button>
+        </div>
+      </div>
+
       <div class="btn-row">
         <button class="btn btn-primary" onclick="generatePoolCmds()">⚡ GENERATE POOL COMMANDS</button>
         <button class="btn btn-ghost" onclick="clearTerminal('pool-terminal')">CLEAR</button>
@@ -2624,6 +2699,136 @@
     appendCmd('pool-terminal', lines);
   }
 
+  // ======= POOL: MODIFY / DELETE MEMBER, DELETE POOL =======
+  function poolMemberRows() {
+    return Array.from(document.querySelectorAll('#tab-app-pool .data-table tbody tr'));
+  }
+  function poolMemberInfo(row) {
+    const c = row.cells;
+    return {
+      name: c[0].lastChild.textContent.trim(),
+      ip: c[1].textContent.trim(),
+      port: c[2].textContent.trim(),
+      ratio: c[3].textContent.trim(),
+      prio: c[4].textContent.trim()
+    };
+  }
+  function refreshPoolMemberSelect() {
+    const sel = document.getElementById('pm-member');
+    if (!sel) return;
+    sel.innerHTML = '';
+    poolMemberRows().forEach((r, i) => {
+      const m = poolMemberInfo(r);
+      const o = document.createElement('option');
+      o.value = i;
+      o.textContent = `${m.name}:${m.port} (${m.ip})`;
+      sel.appendChild(o);
+    });
+    loadPoolMemberFields();
+  }
+  function loadPoolMemberFields() {
+    const r = poolMemberRows()[document.getElementById('pm-member').value];
+    if (!r) return;
+    const m = poolMemberInfo(r);
+    document.getElementById('pm-ratio').value = m.ratio;
+    document.getElementById('pm-priority').value = m.prio;
+  }
+  function selectedPoolMember() {
+    const r = poolMemberRows()[document.getElementById('pm-member').value];
+    return r ? { row: r, m: poolMemberInfo(r) } : null;
+  }
+
+  function generatePoolMemberAddCmds() {
+    const pn = esc(tv('pool-name').trim());
+    const name = esc(tv('pa-name').trim()), ip = esc(tv('pa-ip').trim()), port = parseInt(tv('pa-port')) || 80;
+    const ratio = parseInt(tv('pa-ratio')) || 1, prio = parseInt(tv('pa-priority')) || 0;
+    if (!name || !ip) { appendCmd('pool-terminal', [`<span class="t-err"># Node name and IP address are required</span>`]); return; }
+    const dup = poolMemberRows().some(r => { const m = poolMemberInfo(r); return m.name === tv('pa-name').trim() && m.port === String(port); });
+    if (dup) { appendCmd('pool-terminal', [`<span class="t-err"># Member ${name}:${port} is already in the list</span>`]); return; }
+    const mem = `${name}:${port}`;
+    const lines = hdr('F5 POOL MEMBER — ADD');
+    lines.push(I(`Add member ${mem} to pool ${pn}`));
+    lines.push(P('tmsh#', `modify ltm pool ${pn} members add { ${mem} { address ${ip} ratio ${ratio} priority-group ${prio} } }`));
+    lines.push(OK(`Member ${mem} (${ip}) added to ${pn}`), '');
+    lines.push(I('Verify'));
+    lines.push(P('tmsh#', `show ltm pool ${pn} members all-properties`));
+    lines.push(P('tmsh#', `list ltm pool ${pn} members`), '');
+    lines.push(P('tmsh#', 'save sys config'));
+    lines.push(OK('Pool member addition saved'));
+    appendCmd('pool-terminal', lines);
+    const tr = document.createElement('tr');
+    tr.innerHTML = `<td><span class="tag tag-success">UP</span> ${name}</td><td style="color:var(--accent);">${ip}</td><td>${port}</td><td>${ratio}</td><td>${prio}</td>`;
+    document.querySelector('#tab-app-pool .data-table tbody').appendChild(tr);
+    refreshPoolMemberSelect();
+  }
+
+  function generatePoolMemberModifyCmds() {
+    const pn = esc(tv('pool-name').trim());
+    const sel = selectedPoolMember();
+    if (!sel) { appendCmd('pool-terminal', [`<span class="t-err"># No pool member selected</span>`]); return; }
+    const m = sel.m;
+    const ratio = parseInt(tv('pm-ratio')) || 1, prio = parseInt(tv('pm-priority')) || 0, cl = parseInt(tv('pm-connlimit')) || 0;
+    const st = tv('pm-state');
+    const stArg = st === 'enabled' ? ' session user-enabled state user-up' : st === 'disabled' ? ' session user-disabled' : st === 'forced-offline' ? ' session user-disabled state user-down' : '';
+    const mem = `${esc(m.name)}:${esc(m.port)}`;
+    const lines = hdr('F5 POOL MEMBER — MODIFY');
+    lines.push(I(`Modify member ${mem} in pool ${pn}`));
+    lines.push(P('tmsh#', `modify ltm pool ${pn} members modify { ${mem} { ratio ${ratio} priority-group ${prio} connection-limit ${cl}${stArg} } }`));
+    lines.push(OK(`Member ${mem} updated (ratio ${ratio}, priority-group ${prio}, connection-limit ${cl})`), '');
+    lines.push(I('Verify'));
+    lines.push(P('tmsh#', `show ltm pool ${pn} members all-properties`));
+    lines.push(P('tmsh#', `list ltm pool ${pn} members`), '');
+    lines.push(P('tmsh#', 'save sys config'));
+    lines.push(OK('Pool member configuration saved'));
+    appendCmd('pool-terminal', lines);
+    sel.row.cells[3].textContent = ratio;
+    sel.row.cells[4].textContent = prio;
+  }
+
+  function generatePoolMemberDeleteCmds() {
+    const pn = esc(tv('pool-name').trim());
+    const sel = selectedPoolMember();
+    if (!sel) { appendCmd('pool-terminal', [`<span class="t-err"># No pool member selected</span>`]); return; }
+    const m = sel.m, mem = `${esc(m.name)}:${esc(m.port)}`;
+    if (!confirm(`Generate delete commands for member ${mem} from pool ${pn}?`)) return;
+    const lines = hdr('F5 POOL MEMBER — DELETE');
+    lines.push(I(`Remove member ${mem} from pool ${pn}`));
+    lines.push(W('# ⚠ Existing connections to this member are dropped. Consider "session user-disabled" first to drain.'));
+    lines.push(P('tmsh#', `modify ltm pool ${pn} members delete { ${mem} }`));
+    lines.push(OK(`Member ${mem} removed from ${pn}`), '');
+    lines.push(I('(Optional) Delete the node too — only if no other pool uses it'));
+    lines.push(P('tmsh#', `delete ltm node ${esc(m.name)}`), '');
+    lines.push(I('Verify'));
+    lines.push(P('tmsh#', `list ltm pool ${pn} members`), '');
+    lines.push(P('tmsh#', 'save sys config'));
+    lines.push(OK('Pool member removal saved'));
+    appendCmd('pool-terminal', lines);
+    sel.row.remove();
+    refreshPoolMemberSelect();
+  }
+
+  function generatePoolDeleteCmds() {
+    const pn = esc(tv('pool-name').trim());
+    if (!pn) { appendCmd('pool-terminal', [`<span class="t-err"># Pool name is required</span>`]); return; }
+    if (!confirm(`Generate delete commands for pool ${pn}?`)) return;
+    const lines = hdr('F5 POOL — DELETE');
+    lines.push(I('Step 1: Check what references the pool (virtual servers, iRules, policies)'));
+    lines.push(P('tmsh#', `list ltm virtual one-line | grep ${pn}`));
+    lines.push(P('tmsh#', `list ltm rule | grep ${pn}`), '');
+    lines.push(I('Step 2: Detach the pool from any virtual server using it'));
+    lines.push(P('tmsh#', `modify ltm virtual &lt;virtual-server-name&gt; pool none`), '');
+    lines.push(I('Step 3: Delete the pool'));
+    lines.push(W('# ⚠ This removes the pool and all of its member assignments (nodes are kept).'));
+    lines.push(P('tmsh#', `delete ltm pool ${pn}`));
+    lines.push(OK(`Pool deleted: ${pn}`), '');
+    lines.push(I('Verify'));
+    lines.push(P('tmsh#', `list ltm pool ${pn}`));
+    lines.push(D('# Expect: "01020036:3: The requested pool (/Common/' + pn + ') was not found."'), '');
+    lines.push(P('tmsh#', 'save sys config'));
+    lines.push(OK('Pool deletion saved'));
+    appendCmd('pool-terminal', lines);
+  }
+
   // ======= MONITOR COMMANDS =======
   function updateMonitorForm(type) {
     const showRecv = ['http','https'].includes(type);
@@ -3537,6 +3742,7 @@
   document.addEventListener('DOMContentLoaded', () => {
     const disp = document.getElementById('irule-display');
     if(disp) disp.innerHTML = formatIrule(iruleTemplates.redirect.code);
+    refreshPoolMemberSelect();
   });
 </script>
 </body>
